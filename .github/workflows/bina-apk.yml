@@ -64,13 +64,17 @@ jobs:
         continue-on-error: true
 
       - name: Bina APK (release)
-        run: flutter build apk --release
+        run: flutter build apk --release --split-per-abi
 
       - name: Namakan semula APK
         run: |
           mkdir -p keluaran
-          cp build/app/outputs/flutter-apk/app-release.apk \
-             "keluaran/pos-minuman-$(date +%Y%m%d-%H%M).apk"
+          STAMP=$(date +%Y%m%d-%H%M)
+          for f in build/app/outputs/flutter-apk/app-*-release.apk; do
+            [ -f "$f" ] || continue
+            base=$(basename "$f" .apk)
+            cp "$f" "keluaran/${base}-${STAMP}.apk"
+          done
           ls -la keluaran/
 
       - name: Muat naik APK
