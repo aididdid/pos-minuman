@@ -1,3 +1,4 @@
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
@@ -289,7 +290,7 @@ class _SkrinPesananState extends State<SkrinPesanan> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('RM ${_fmt.format(_jualanHari)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: telefon ? 14 : 15,
                         fontWeight: FontWeight.bold)),
                 Row(
