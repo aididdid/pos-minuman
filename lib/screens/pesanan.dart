@@ -3,8 +3,12 @@ import 'package:intl/intl.dart';
 
 import '../data/db.dart';
 import '../data/printer.dart';
+import 'resit.dart';
 
 /// Skrin pesanan — skrin utama. Satu ketukan = satu gelas.
+///
+/// CETAK tidak lagi wajib. Kalau printer tiada, pesanan tetap
+/// disimpan dan resit boleh dilihat di skrin (pelanggan ambil gambar).
 class SkrinPesanan extends StatefulWidget {
   const SkrinPesanan({super.key});
 
@@ -16,11 +20,12 @@ class _SkrinPesananState extends State<SkrinPesanan> {
   final _fmt = NumberFormat('#,##0.00');
 
   List<Map<String, Object?>> _menu = [];
-  // nama -> {harga, qty}
   final Map<String, Map<String, dynamic>> _cart = {};
 
   double _jualanHari = 0;
   int _bilHari = 0;
+  int _belumDicetak = 0;
+  bool _printerSedia = false;
   bool _sibuk = false;
 
   @override
@@ -32,11 +37,18 @@ class _SkrinPesananState extends State<SkrinPesanan> {
   Future<void> _muat() async {
     final menu = await Db.senaraiMenu();
     final hari = await Db.jumlahHariIni();
+    final belum = await Db.bilanganBelumDicetak();
+    bool sedia = false;
+    try {
+      sedia = await Printer.sedia();
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _menu = menu;
       _jualanHari = hari['jumlah'] ?? 0;
       _bilHari = (hari['bil'] ?? 0).toInt();
+      _belumDicetak = belum;
+      _printerSedia = sedia;
     });
   }
 
@@ -81,7 +93,12 @@ class _SkrinPesananState extends State<SkrinPesanan> {
           })
       .toList();
 
-  Future<void> _cetakResit() async {
+  /// Selesaikan pesanan.
+  ///
+  /// Kalau [cetak] benar dan printer sedia → cetak resit, tanda dicetak.
+  /// Kalau tidak → simpan sahaja, papar resit di skrin.
+  /// Sama ada cara, pesanan DIREKOD dan kerusi itu selesai.
+  Future<void> _selesaikan({required bool cetak}) async {
     if (_cart.isEmpty) {
       _pesan('Tiada item dalam pesanan');
       return;
@@ -89,31 +106,60 @@ class _SkrinPesananState extends State<SkrinPesanan> {
 
     setState(() => _sibuk = true);
     try {
-      final sedia = await Printer.sedia();
-      if (!sedia) {
-        _pesan('Printer tidak disambung. Semak Settings > Bluetooth.');
-        return;
-      }
-
       final noResit = await Db.noResitSeterusnya();
       final items = _itemsCart;
+      final masa = DateTime.now();
 
-      await Printer.cetakResit(
-        namaKedai: 'KEDAI MINUMAN',
-        barisAlamat: '',
+      var berjayaCetak = false;
+
+      if (cetak) {
+        if (!_printerSedia) {
+          _pesan('Printer tidak disambung. Pesanan tetap disimpan.');
+        } else {
+          try {
+            await Printer.cetakResit(
+              namaKedai: 'KEDAI MINUMAN',
+              barisAlamat: '',
+              noResit: noResit,
+              masa: masa,
+              items: items,
+            );
+            berjayaCetak = true;
+          } catch (e) {
+            _pesan('Cetak gagal, pesanan tetap disimpan.');
+          }
+        }
+      }
+
+      // Simpan — ini yang menjadikan pesanan "selesai".
+      final jualanId = await Db.simpanJualan(
         noResit: noResit,
-        masa: DateTime.now(),
         items: items,
+        dicetak: berjayaCetak ? 1 : 0,
+        masa: masa,
       );
-
-      await Db.simpanJualan(noResit: noResit, items: items);
 
       if (!mounted) return;
       setState(() => _cart.clear());
       await _muat();
-      _pesan('Resit #$noResit dicetak');
-    } catch (e) {
-      _pesan('Gagal cetak: $e');
+
+      // Papar resit — pelanggan boleh ambil gambar.
+      // Skrin resit menandakan 'dicetak' sendiri kalau pengguna
+      // menekan Cetak dari situ.
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SkrinResit(
+            namaKedai: 'KEDAI MINUMAN',
+            noResit: noResit,
+            masa: masa,
+            items: items,
+            jualanId: jualanId,
+            bolehCetak: !berjayaCetak,
+          ),
+        ),
+      );
+      await _muat();
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -122,18 +168,11 @@ class _SkrinPesananState extends State<SkrinPesanan> {
   Future<void> _cetakSemula() async {
     setState(() => _sibuk = true);
     try {
-      final sedia = await Printer.sedia();
-      if (!sedia) {
-        _pesan('Printer tidak disambung.');
-        return;
-      }
-
       final resit = await Db.resitTerakhir();
       if (resit == null) {
         _pesan('Tiada resit untuk dicetak semula');
         return;
       }
-
       final j = resit['jualan'] as Map<String, Object?>;
       final butiran = (resit['butiran'] as List)
           .map((b) => {
@@ -143,6 +182,23 @@ class _SkrinPesananState extends State<SkrinPesanan> {
               })
           .toList();
 
+      if (!_printerSedia) {
+        // Tiada printer — papar sahaja di skrin.
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SkrinResit(
+              namaKedai: 'KEDAI MINUMAN',
+              noResit: (j['no_resit'] as num).toInt(),
+              masa: DateTime.parse(j['masa'] as String),
+              items: butiran,
+            ),
+          ),
+        );
+        return;
+      }
+
       await Printer.cetakResit(
         namaKedai: 'KEDAI MINUMAN',
         barisAlamat: '',
@@ -150,10 +206,11 @@ class _SkrinPesananState extends State<SkrinPesanan> {
         masa: DateTime.parse(j['masa'] as String),
         items: butiran,
       );
-
+      await Db.tandakanDicetak(j['id'] as int);
       _pesan('Resit #${j['no_resit']} dicetak semula');
+      await _muat();
     } catch (e) {
-      _pesan('Gagal cetak semula: $e');
+      _pesan('Gagal: $e');
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -175,7 +232,18 @@ class _SkrinPesananState extends State<SkrinPesanan> {
       appBar: AppBar(
         title: const Text('Pesanan'),
         actions: [
-          // jumlah jualan hari ini
+          if (_belumDicetak > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Center(
+                child: Chip(
+                  avatar: const Icon(Icons.print_disabled, size: 16),
+                  label: Text('$_belumDicetak belum cetak'),
+                  labelStyle: const TextStyle(fontSize: 11),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Column(
@@ -185,8 +253,19 @@ class _SkrinPesananState extends State<SkrinPesanan> {
                 Text('Hari ini: RM ${_fmt.format(_jualanHari)}',
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.bold)),
-                Text('$_bilHari resit',
-                    style: const TextStyle(fontSize: 11)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _printerSedia ? Icons.print : Icons.print_disabled,
+                      size: 12,
+                      color: _printerSedia ? Colors.green : Colors.grey,
+                    ),
+                    const SizedBox(width: 4),
+                    Text('$_bilHari resit',
+                        style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
               ],
             ),
           ),
@@ -287,22 +366,42 @@ class _SkrinPesananState extends State<SkrinPesanan> {
                         ],
                       ),
                       const SizedBox(height: 12),
+
+                      // Butang utama — SENTIASA boleh ditekan.
                       SizedBox(
                         width: double.infinity,
                         height: 56,
                         child: FilledButton.icon(
-                          onPressed: _sibuk ? null : _cetakResit,
+                          onPressed: _sibuk
+                              ? null
+                              : () => _selesaikan(cetak: _printerSedia),
                           icon: _sibuk
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2))
-                              : const Icon(Icons.print),
-                          label: const Text('CETAK RESIT',
-                              style: TextStyle(fontSize: 16)),
+                              : Icon(_printerSedia
+                                  ? Icons.print
+                                  : Icons.check_circle_outline),
+                          label: Text(
+                            _printerSedia ? 'CETAK RESIT' : 'SIMPAN PESANAN',
+                            style: const TextStyle(fontSize: 16),
+                          ),
                         ),
                       ),
+
+                      if (!_printerSedia)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Printer tiada — resit akan dipapar di skrin',
+                            style: TextStyle(
+                                fontSize: 11, color: Colors.grey.shade600),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+
                       const SizedBox(height: 8),
                       Row(
                         children: [

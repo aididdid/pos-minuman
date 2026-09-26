@@ -6,6 +6,11 @@ import 'package:path/path.dart';
 class Db {
   static Database? _db;
 
+  /// Versi skema. Naikkan bila tambah lajur/jadual.
+  ///   v1 — menu, jualan, butiran
+  ///   v2 — tambah jualan.dicetak (tanda resit fizikal sudah keluar)
+  static const int versi = 2;
+
   static Future<Database> get db async {
     _db ??= await _open();
     return _db!;
@@ -16,63 +21,76 @@ class Db {
 
     return openDatabase(
       path,
-      version: 1,
+      version: versi,
       onCreate: (d, v) async {
-        // ---- menu ----
-        await d.execute('''
-          CREATE TABLE menu (
-            id      INTEGER PRIMARY KEY AUTOINCREMENT,
-            nama    TEXT    NOT NULL,
-            harga   REAL    NOT NULL,
-            susunan INTEGER NOT NULL DEFAULT 0,
-            aktif   INTEGER NOT NULL DEFAULT 1
-          )
-        ''');
-
-        // ---- jualan (satu baris = satu resit) ----
-        await d.execute('''
-          CREATE TABLE jualan (
-            id         INTEGER PRIMARY KEY AUTOINCREMENT,
-            no_resit   INTEGER NOT NULL,
-            masa       TEXT    NOT NULL,
-            jumlah     REAL    NOT NULL,
-            batal      INTEGER NOT NULL DEFAULT 0
-          )
-        ''');
-
-        // ---- butiran (satu baris = satu item dalam resit) ----
-        await d.execute('''
-          CREATE TABLE butiran (
-            id        INTEGER PRIMARY KEY AUTOINCREMENT,
-            jualan_id INTEGER NOT NULL,
-            nama      TEXT    NOT NULL,
-            harga     REAL    NOT NULL,
-            qty       INTEGER NOT NULL,
-            subtotal  REAL    NOT NULL,
-            FOREIGN KEY (jualan_id) REFERENCES jualan (id) ON DELETE CASCADE
-          )
-        ''');
-
-        await d.execute('CREATE INDEX idx_jualan_masa ON jualan (masa)');
-        await d.execute('CREATE INDEX idx_butiran_jualan ON butiran (jualan_id)');
-
-        // ---- menu awal: 5 air ----
-        const menuAwal = [
-          ('Teh Ais', 2.00),
-          ('Teh O Ais', 1.80),
-          ('Kopi Ais', 2.20),
-          ('Kopi O Ais', 2.00),
-          ('Panas', 1.80),
-        ];
-        for (var i = 0; i < menuAwal.length; i++) {
-          await d.insert('menu', {
-            'nama': menuAwal[i].$1,
-            'harga': menuAwal[i].$2,
-            'susunan': i,
-          });
+        await _ciptaJadual(d);
+        await _isiMenuAwal(d);
+      },
+      onUpgrade: (d, dari, ke) async {
+        if (dari < 2) {
+          // Transaksi lama dianggap sudah dicetak — ia direkod sebelum
+          // lajur ini wujud, dan pada masa itu cetak adalah wajib.
+          await d.execute(
+              'ALTER TABLE jualan ADD COLUMN dicetak INTEGER NOT NULL DEFAULT 1');
         }
       },
     );
+  }
+
+  static Future<void> _ciptaJadual(Database d) async {
+    await d.execute('''
+      CREATE TABLE menu (
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama    TEXT    NOT NULL,
+        harga   REAL    NOT NULL,
+        susunan INTEGER NOT NULL DEFAULT 0,
+        aktif   INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
+
+    await d.execute('''
+      CREATE TABLE jualan (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        no_resit   INTEGER NOT NULL,
+        masa       TEXT    NOT NULL,
+        jumlah     REAL    NOT NULL,
+        batal      INTEGER NOT NULL DEFAULT 0,
+        dicetak    INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    await d.execute('''
+      CREATE TABLE butiran (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        jualan_id INTEGER NOT NULL,
+        nama      TEXT    NOT NULL,
+        harga     REAL    NOT NULL,
+        qty       INTEGER NOT NULL,
+        subtotal  REAL    NOT NULL,
+        FOREIGN KEY (jualan_id) REFERENCES jualan (id) ON DELETE CASCADE
+      )
+    ''');
+
+    await d.execute('CREATE INDEX idx_jualan_masa ON jualan (masa)');
+    await d.execute('CREATE INDEX idx_butiran_jualan ON butiran (jualan_id)');
+    await d.execute('CREATE INDEX idx_jualan_dicetak ON jualan (dicetak)');
+  }
+
+  static Future<void> _isiMenuAwal(Database d) async {
+    const menuAwal = [
+      ('Teh Ais', 2.00),
+      ('Teh O Ais', 1.80),
+      ('Kopi Ais', 2.20),
+      ('Kopi O Ais', 2.00),
+      ('Panas', 1.80),
+    ];
+    for (var i = 0; i < menuAwal.length; i++) {
+      await d.insert('menu', {
+        'nama': menuAwal[i].$1,
+        'harga': menuAwal[i].$2,
+        'susunan': i,
+      });
+    }
   }
 
   // ============================================================
@@ -119,9 +137,13 @@ class Db {
   }
 
   /// Simpan satu resit. Pulangkan id jualan.
+  ///
+  /// [dicetak] 1 kalau resit fizikal sudah keluar, 0 kalau belum.
   static Future<int> simpanJualan({
     required int noResit,
     required List<Map<String, dynamic>> items,
+    int dicetak = 0,
+    DateTime? masa,
   }) async {
     final d = await db;
     final jumlah = items.fold<double>(
@@ -130,8 +152,9 @@ class Db {
     return d.transaction<int>((txn) async {
       final jualanId = await txn.insert('jualan', {
         'no_resit': noResit,
-        'masa': DateTime.now().toIso8601String(),
+        'masa': (masa ?? DateTime.now()).toIso8601String(),
         'jumlah': jumlah,
+        'dicetak': dicetak,
       });
 
       for (final it in items) {
@@ -153,17 +176,50 @@ class Db {
         where: 'id = ?', whereArgs: [jualanId]);
   }
 
+  /// Tanda resit sudah dicetak (selepas cetak berjaya).
+  static Future<void> tandakanDicetak(int jualanId) async {
+    final d = await db;
+    await d.update('jualan', {'dicetak': 1},
+        where: 'id = ?', whereArgs: [jualanId]);
+  }
+
   /// Resit terakhir — untuk "Cetak Semula".
   static Future<Map<String, Object?>?> resitTerakhir() async {
     final d = await db;
     final r = await d.query('jualan',
         where: 'batal = 0', orderBy: 'id DESC', limit: 1);
     if (r.isEmpty) return null;
+    return _resitLengkap(d, r.first);
+  }
 
-    final j = r.first;
+  /// Resit mengikut id — untuk buka semula paparan resit.
+  static Future<Map<String, Object?>?> resitMengikutId(int jualanId) async {
+    final d = await db;
+    final r = await d
+        .query('jualan', where: 'id = ?', whereArgs: [jualanId], limit: 1);
+    if (r.isEmpty) return null;
+    return _resitLengkap(d, r.first);
+  }
+
+  static Future<Map<String, Object?>> _resitLengkap(
+      Database d, Map<String, Object?> jualan) async {
     final butiran = await d.query('butiran',
-        where: 'jualan_id = ?', whereArgs: [j['id']], orderBy: 'id');
-    return {'jualan': j, 'butiran': butiran};
+        where: 'jualan_id = ?', whereArgs: [jualan['id']], orderBy: 'id');
+    return {'jualan': jualan, 'butiran': butiran};
+  }
+
+  /// Resit yang belum dicetak fizikal — untuk cetak kemudian.
+  static Future<List<Map<String, Object?>>> resitBelumDicetak() async {
+    final d = await db;
+    return d.query('jualan',
+        where: 'batal = 0 AND dicetak = 0', orderBy: 'id DESC', limit: 50);
+  }
+
+  static Future<int> bilanganBelumDicetak() async {
+    final d = await db;
+    final r = await d.rawQuery(
+        'SELECT COUNT(*) AS n FROM jualan WHERE batal = 0 AND dicetak = 0');
+    return (r.first['n'] as int?) ?? 0;
   }
 
   // ============================================================
