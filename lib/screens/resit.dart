@@ -13,6 +13,7 @@ class SkrinResit extends StatefulWidget {
   const SkrinResit({
     super.key,
     required this.namaKedai,
+    this.barisAlamat = '',
     required this.noResit,
     required this.masa,
     required this.items,
@@ -21,6 +22,7 @@ class SkrinResit extends StatefulWidget {
   });
 
   final String namaKedai;
+  final String barisAlamat;
   final int noResit;
   final DateTime masa;
   final List<Map<String, dynamic>> items;
@@ -56,7 +58,7 @@ class _SkrinResitState extends State<SkrinResit> {
       }
       await Printer.cetakResit(
         namaKedai: widget.namaKedai,
-        barisAlamat: '',
+        barisAlamat: widget.barisAlamat,
         noResit: widget.noResit,
         masa: widget.masa,
         items: widget.items,
@@ -174,12 +176,13 @@ class _SkrinResitState extends State<SkrinResit> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        'Medan Selera',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade600),
-                      ),
+                      if (widget.barisAlamat.isNotEmpty)
+                        Text(
+                          widget.barisAlamat,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey.shade600),
+                        ),
                       const SizedBox(height: 16),
                       const _GarisPutus(),
 

@@ -9,7 +9,8 @@ class Db {
   /// Versi skema. Naikkan bila tambah lajur/jadual.
   ///   v1 — menu, jualan, butiran
   ///   v2 — tambah jualan.dicetak (tanda resit fizikal sudah keluar)
-  static const int versi = 2;
+  ///   v3 — tambah jadual tetapan (nama kedai, alamat)
+  static const int versi = 3;
 
   static Future<Database> get db async {
     _db ??= await _open();
@@ -24,6 +25,8 @@ class Db {
       version: versi,
       onCreate: (d, v) async {
         await _ciptaJadual(d);
+        await _ciptaJadualTetapan(d);
+        await _isiTetapanAwal(d);
         await _isiMenuAwal(d);
       },
       onUpgrade: (d, dari, ke) async {
@@ -33,8 +36,29 @@ class Db {
           await d.execute(
               'ALTER TABLE jualan ADD COLUMN dicetak INTEGER NOT NULL DEFAULT 1');
         }
+        if (dari < 3) {
+          await _ciptaJadualTetapan(d);
+          await _isiTetapanAwal(d);
+        }
       },
     );
+  }
+
+  /// Jadual tetapan — satu baris sahaja (id = 1).
+  static Future<void> _ciptaJadualTetapan(Database d) async {
+    await d.execute('''
+      CREATE TABLE tetapan (
+        id          INTEGER PRIMARY KEY,
+        nama_kedai   TEXT NOT NULL DEFAULT 'KEDAI MINUMAN',
+        baris_alamat TEXT NOT NULL DEFAULT '',
+        kaki_resit   TEXT NOT NULL DEFAULT 'Terima kasih',
+        saiz_kertas  INTEGER NOT NULL DEFAULT 58
+      )
+    ''');
+  }
+
+  static Future<void> _isiTetapanAwal(Database d) async {
+    await d.insert('tetapan', {'id': 1}, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
   static Future<void> _ciptaJadual(Database d) async {
@@ -297,4 +321,39 @@ class Db {
 
   static String _tarikhHari() =>
       DateTime.now().toIso8601String().substring(0, 10);
+
+  // ============================================================
+  // TETAPAN (nama kedai, alamat, kaki resit)
+  // ============================================================
+
+  /// Baca tetapan. Kalau jadual kosong (DB lama), cipta baris lalai.
+  static Future<Map<String, Object?>> tetapan() async {
+    final d = await db;
+    final r = await d.query('tetapan', where: 'id = 1', limit: 1);
+    if (r.isEmpty) {
+      await _isiTetapanAwal(d);
+      final r2 = await d.query('tetapan', where: 'id = 1', limit: 1);
+      return r2.first;
+    }
+    return r.first;
+  }
+
+  static Future<void> simpanTetapan({
+    required String namaKedai,
+    required String barisAlamat,
+    required String kakiResit,
+    required int saizKertas,
+  }) async {
+    final d = await db;
+    await d.update(
+      'tetapan',
+      {
+        'nama_kedai': namaKedai,
+        'baris_alamat': barisAlamat,
+        'kaki_resit': kakiResit,
+        'saiz_kertas': saizKertas,
+      },
+      where: 'id = 1',
+    );
+  }
 }

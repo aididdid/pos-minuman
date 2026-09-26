@@ -27,11 +27,20 @@ class _SkrinLaporanState extends State<SkrinLaporan> {
   List<Map<String, Object?>> _item = [];
   List<Map<String, Object?>> _harian = [];
   bool _sibuk = false;
+  String namaKedai = 'KEDAI MINUMAN';
 
   @override
   void initState() {
     super.initState();
+    _muatNama();
     _muat();
+  }
+
+  Future<void> _muatNama() async {
+    final t = await Db.tetapan();
+    if (!mounted) return;
+    setState(() =>
+        namaKedai = (t['nama_kedai'] as String?) ?? 'KEDAI MINUMAN');
   }
 
   /// Julat tarikh (dari, sampai) dalam format ISO YYYY-MM-DD.
@@ -96,7 +105,7 @@ class _SkrinLaporanState extends State<SkrinLaporan> {
     try {
       final (dari, sampai) = _dariSampai;
       final bytes = await Laporan.bina(
-        namaKedai: 'KEDAI MINUMAN',
+        namaKedai: namaKedai,
         tajuk: _tajuk,
         dari: dari,
         sampai: sampai,

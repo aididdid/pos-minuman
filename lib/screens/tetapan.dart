@@ -22,11 +22,13 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
 
   List<Map<String, Object?>> _menu = [];
   List<Map<String, Object?>> _ditapis = [];
+  Map<String, Object?> _tetapan = {};
 
   // ---- keadaan printer ----
   List<BluetoothInfo> _paired = [];
   String? _macTerpilih;
   bool _btHidup = false;
+  bool _adaKebenaran = true;
   bool _tersambung = false;
   bool _sibuk = false;
 
@@ -46,11 +48,19 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
 
   Future<void> _muat() async {
     final m = await Db.senaraiMenu();
+    final t = await Db.tetapan();
     if (!mounted) return;
     setState(() {
       _menu = m;
+      _tetapan = t;
       _tapisan();
     });
+  }
+
+  Future<void> _muatTetapan() async {
+    final t = await Db.tetapan();
+    if (!mounted) return;
+    setState(() => _tetapan = t);
   }
 
   void _tapisan() {
@@ -59,8 +69,7 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
       _ditapis = q.isEmpty
           ? _menu
           : _menu
-              .where((m) =>
-                  (m['nama'] as String).toLowerCase().contains(q))
+              .where((m) => (m['nama'] as String).toLowerCase().contains(q))
               .toList();
     });
   }
@@ -70,20 +79,17 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
   // ============================================================
 
   Future<void> _semakPrinter() async {
-    try {
-      final hidup = await PrintBluetoothThermal.bluetoothEnabled;
-      final tersambung = hidup ? await Printer.sedia() : false;
-      final senarai = hidup ? await Printer.senaraiPaired() : <BluetoothInfo>[];
-      if (!mounted) return;
-      setState(() {
-        _btHidup = hidup;
-        _tersambung = tersambung;
-        _paired = senarai;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _btHidup = false);
-    }
+    final kebenaran = await Printer.adaKebenaran();
+    final hidup = kebenaran ? await Printer.bluetoothHidup() : false;
+    final tersambung = hidup ? await Printer.sedia() : false;
+    final senarai = hidup ? await Printer.senaraiPaired() : <BluetoothInfo>[];
+    if (!mounted) return;
+    setState(() {
+      _adaKebenaran = kebenaran;
+      _btHidup = hidup;
+      _tersambung = tersambung;
+      _paired = senarai;
+    });
   }
 
   Future<void> _sambung(String mac) async {
@@ -254,7 +260,14 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
       body: Column(
         children: [
           // ================================================
-          // PRINTER — di ATAS, sentiasa kelihatan tanpa skrol
+          // KEDAI — nama pada resit & laporan
+          // ================================================
+          _kadKedai(),
+
+          const Divider(height: 1),
+
+          // ================================================
+          // PRINTER
           // ================================================
           _kadPrinter(),
 
@@ -357,6 +370,159 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
     );
   }
 
+  // ============================================================
+  // KAD KEDAI — nama, alamat, kaki resit, saiz kertas
+  // ============================================================
+
+  Widget _kadKedai() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.storefront_outlined,
+                  size: 20, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Text('KEDAI',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: Theme.of(context).colorScheme.primary,
+                  )),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _borangKedai,
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Ubah'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(0, 32),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _tetapan['nama_kedai'] as String? ?? 'KEDAI MINUMAN',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          if ((_tetapan['baris_alamat'] as String? ?? '').isNotEmpty)
+            Text(
+              _tetapan['baris_alamat'] as String,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            'Nama ini muncul pada resit dan laporan.',
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _borangKedai() async {
+    final namaCtl =
+        TextEditingController(text: _tetapan['nama_kedai'] as String? ?? '');
+    final alamatCtl = TextEditingController(
+        text: _tetapan['baris_alamat'] as String? ?? '');
+    final kakiCtl = TextEditingController(
+        text: _tetapan['kaki_resit'] as String? ?? 'Terima kasih');
+    int saiz = (_tetapan['saiz_kertas'] as int?) ?? 58;
+
+    final simpan = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          title: const Text('Maklumat Kedai'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: namaCtl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama kedai',
+                    hintText: 'Contoh: Kedai Minuman Pak Ali',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: alamatCtl,
+                  decoration: const InputDecoration(
+                    labelText: 'Baris alamat (pilihan)',
+                    hintText: 'Contoh: Medan Selera Seksyen 7',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: kakiCtl,
+                  decoration: const InputDecoration(
+                    labelText: 'Baris bawah resit',
+                    hintText: 'Terima kasih',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Text('Saiz kertas:'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SegmentedButton<int>(
+                        segments: const [
+                          ButtonSegment(value: 58, label: Text('58mm')),
+                          ButtonSegment(value: 80, label: Text('80mm')),
+                        ],
+                        selected: {saiz},
+                        onSelectionChanged: (s) =>
+                            setSt(() => saiz = s.first),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Batal')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Simpan')),
+          ],
+        ),
+      ),
+    );
+
+    if (simpan != true) return;
+
+    final nama = namaCtl.text.trim();
+    if (nama.isEmpty) {
+      _pesan('Nama kedai tidak boleh kosong');
+      return;
+    }
+
+    await Db.simpanTetapan(
+      namaKedai: nama,
+      barisAlamat: alamatCtl.text.trim(),
+      kakiResit: kakiCtl.text.trim().isEmpty ? 'Terima kasih' : kakiCtl.text.trim(),
+      saizKertas: saiz,
+    );
+    await _muatTetapan();
+    _pesan('Maklumat kedai disimpan');
+  }
+
   Widget _kadPrinter() {
     return Container(
       width: double.infinity,
@@ -396,7 +562,9 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
                 child: Text(
                   _tersambung
                       ? 'TERSAMBUNG'
-                      : (_btHidup ? 'BELUM SAMBUNG' : 'BLUETOOTH MATI'),
+                      : (!_adaKebenaran
+                          ? 'PERLU KEBENARAN'
+                          : (_btHidup ? 'BELUM SAMBUNG' : 'BLUETOOTH MATI')),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -408,9 +576,28 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
           ),
           const SizedBox(height: 10),
 
-          if (!_btHidup)
+          if (!_adaKebenaran)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Aplikasi perlu kebenaran Bluetooth.',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.orange.shade900),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tekan butang refresh di atas — Android akan tanya '
+                  'kebenaran "Nearby devices". Pilih Benarkan.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                ),
+              ],
+            )
+          else if (!_btHidup)
             Text(
-              'Hidupkan Bluetooth pada tablet ini dahulu.',
+              'Hidupkan Bluetooth pada peranti ini dahulu.',
               style: TextStyle(fontSize: 13, color: Colors.red.shade700),
             )
           else if (_paired.isEmpty)

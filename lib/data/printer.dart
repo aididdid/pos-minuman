@@ -8,24 +8,65 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 /// Settings > Bluetooth Android. Bluetooth Classic perlu bonding
 /// di peringkat OS, bukan dalam aplikasi.
 class Printer {
-  /// Semak sama ada Bluetooth hidup dan ada printer tersambung.
-  static Future<bool> sedia() async {
-    final on = await PrintBluetoothThermal.bluetoothEnabled;
-    if (!on) return false;
-    return PrintBluetoothThermal.connectionStatus;
+  /// Semak sama ada kebenaran Bluetooth sudah diberi (Android 12+).
+  ///
+  /// Ini MESTI dipanggil dahulu. Tanpa kebenaran, Android
+  /// melaporkan Bluetooth sebagai mati walaupun ia hidup.
+  static Future<bool> adaKebenaran() async {
+    try {
+      return await PrintBluetoothThermal.isPermissionBluetoothGranted;
+    } catch (_) {
+      return false;
+    }
   }
 
-  /// Senarai printer yang sudah di-pair dengan tablet.
+  /// Adakah Bluetooth hidup? Ambil kira kebenaran.
+  static Future<bool> bluetoothHidup() async {
+    try {
+      if (!await adaKebenaran()) return false;
+      return await PrintBluetoothThermal.bluetoothEnabled;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Semak sama ada printer sudah tersambung.
+  static Future<bool> sedia() async {
+    try {
+      if (!await bluetoothHidup()) return false;
+      return await PrintBluetoothThermal.connectionStatus;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Senarai printer yang sudah di-pair dengan peranti.
+  ///
+  /// Memanggil ini juga mencetuskan dialog kebenaran Android
+  /// pada kali pertama.
   static Future<List<BluetoothInfo>> senaraiPaired() async {
-    return PrintBluetoothThermal.pairedBluetooths;
+    try {
+      if (!await bluetoothHidup()) return [];
+      return await PrintBluetoothThermal.pairedBluetooths;
+    } catch (_) {
+      return [];
+    }
   }
 
   static Future<bool> sambung(String alamatMac) async {
-    return PrintBluetoothThermal.connect(macPrinterAddress: alamatMac);
+    try {
+      return await PrintBluetoothThermal.connect(macPrinterAddress: alamatMac);
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<bool> putus() async {
-    return PrintBluetoothThermal.disconnect;
+    try {
+      return await PrintBluetoothThermal.disconnect;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Bina dan hantar resit.
@@ -39,6 +80,7 @@ class Printer {
     required List<Map<String, dynamic>> items,
     PaperSize lebarKertas = PaperSize.mm58,
     bool kakiResit = true,
+    String barisKaki = 'Terima kasih',
   }) async {
     final profil = await CapabilityProfile.load();
     final gen = Generator(lebarKertas, profil);
