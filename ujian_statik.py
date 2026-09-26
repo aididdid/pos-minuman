@@ -132,7 +132,7 @@ for m in re.finditer(r"import\s+'(screens/[^']+)'", main_src):
 # ============================================================
 print("\n6. KEBENARAN BLUETOOTH")
 # ============================================================
-man_path = os.path.join(ROOT, "android/app/src/main/AndroidManifest.xml")
+man_path = os.path.join(ROOT, "templates/AndroidManifest.xml")
 if os.path.exists(man_path):
     man = open(man_path, encoding="utf-8").read()
     for perm, wajib in [

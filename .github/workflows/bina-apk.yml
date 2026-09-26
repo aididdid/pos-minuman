@@ -31,6 +31,31 @@ jobs:
       - name: Semak versi
         run: flutter --version
 
+      # --------------------------------------------------------
+      # Rangka Android dijana di sini, bukan disimpan dalam repo.
+      # Ini menjamin folder android/ sentiasa lengkap dan
+      # sepadan dengan versi Flutter yang sedang dipasang —
+      # sebab itu binaan tidak lagi gagal dengan
+      # "deleted Android v1 embedding".
+      # --------------------------------------------------------
+      - name: Jana rangka Android
+        run: flutter create --platforms=android --org com.digitalkini --project-name pos_minuman .
+
+      - name: Guna manifest Bluetooth
+        run: |
+          if [ -f templates/AndroidManifest.xml ]; then
+            cp templates/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            echo "Manifest Bluetooth dipasang."
+          else
+            echo "AMARAN: templates/AndroidManifest.xml tiada — guna manifest lalai."
+          fi
+
+      - name: Tetapkan nama aplikasi
+        run: |
+          sed -i 's/android:label="pos_minuman"/android:label="POS Minuman"/' \
+            android/app/src/main/AndroidManifest.xml || true
+          grep -n 'android:label' android/app/src/main/AndroidManifest.xml || true
+
       - name: Muat turun pakej
         run: flutter pub get
 
@@ -39,7 +64,7 @@ jobs:
         continue-on-error: true
 
       - name: Bina APK (release)
-        run: flutter build apk --release --no-tree-shake-icons
+        run: flutter build apk --release
 
       - name: Namakan semula APK
         run: |
