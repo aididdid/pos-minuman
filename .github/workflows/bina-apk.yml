@@ -25,7 +25,6 @@ jobs:
       - name: Pasang Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
           channel: 'stable'
           cache: true
 
@@ -40,7 +39,7 @@ jobs:
         continue-on-error: true
 
       - name: Bina APK (release)
-        run: flutter build apk --release
+        run: flutter build apk --release --no-tree-shake-icons
 
       - name: Namakan semula APK
         run: |
