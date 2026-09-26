@@ -1,0 +1,127 @@
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
+import 'package:intl/intl.dart';
+import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
+
+/// Cetak resit ke printer thermal Bluetooth (ESC/POS).
+///
+/// PENTING — sebelum cetak, printer MESTI sudah di-pair dalam
+/// Settings > Bluetooth Android. Bluetooth Classic perlu bonding
+/// di peringkat OS, bukan dalam aplikasi.
+class Printer {
+  /// Semak sama ada Bluetooth hidup dan ada printer tersambung.
+  static Future<bool> sedia() async {
+    final on = await PrintBluetoothThermal.bluetoothEnabled;
+    if (!on) return false;
+    return PrintBluetoothThermal.connectionStatus;
+  }
+
+  /// Senarai printer yang sudah di-pair dengan tablet.
+  static Future<List<BluetoothInfo>> senaraiPaired() async {
+    return PrintBluetoothThermal.pairedBluetooths;
+  }
+
+  static Future<bool> sambung(String alamatMac) async {
+    return PrintBluetoothThermal.connect(macPrinterAddress: alamatMac);
+  }
+
+  static Future<bool> putus() async {
+    return PrintBluetoothThermal.disconnect;
+  }
+
+  /// Bina dan hantar resit.
+  ///
+  /// [lebarKertas] — PaperSize.mm58 atau PaperSize.mm80
+  static Future<void> cetakResit({
+    required String namaKedai,
+    required String barisAlamat,
+    required int noResit,
+    required DateTime masa,
+    required List<Map<String, dynamic>> items,
+    PaperSize lebarKertas = PaperSize.mm58,
+    bool kakiResit = true,
+  }) async {
+    final profil = await CapabilityProfile.load();
+    final gen = Generator(lebarKertas, profil);
+    final fmt = NumberFormat('#,##0.00');
+    final tarikh = DateFormat('dd/MM/yyyy  HH:mm').format(masa);
+
+    List<int> bytes = [];
+
+    // ---- kepala ----
+    bytes += gen.text(namaKedai,
+        styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
+    if (barisAlamat.isNotEmpty) {
+      bytes += gen.text(barisAlamat,
+          styles: const PosStyles(align: PosAlign.center));
+    }
+    bytes += gen.hr();
+
+    bytes += gen.row([
+      PosColumn(text: tarikh, width: 7),
+      PosColumn(text: '#$noResit', width: 5, styles: const PosStyles(align: PosAlign.right)),
+    ]);
+    bytes += gen.hr();
+
+    // ---- item ----
+    double jumlah = 0;
+    for (final it in items) {
+      final nama = it['nama'] as String;
+      final qty = it['qty'] as int;
+      final harga = it['harga'] as double;
+      final sub = harga * qty;
+      jumlah += sub;
+
+      // nama di baris sendiri (58mm terlalu sempit untuk sebaris)
+      bytes += gen.text('$nama  x$qty');
+      bytes += gen.row([
+        PosColumn(text: '  @ ${fmt.format(harga)}', width: 7),
+        PosColumn(
+            text: fmt.format(sub),
+            width: 5,
+            styles: const PosStyles(align: PosAlign.right)),
+      ]);
+    }
+
+    bytes += gen.hr();
+
+    // ---- jumlah ----
+    bytes += gen.row([
+      PosColumn(
+          text: 'JUMLAH',
+          width: 6,
+          styles: const PosStyles(bold: true, height: PosTextSize.size2)),
+      PosColumn(
+          text: fmt.format(jumlah),
+          width: 6,
+          styles: const PosStyles(
+              align: PosAlign.right, bold: true, height: PosTextSize.size2)),
+    ]);
+
+    // ---- kaki ----
+    if (kakiResit) {
+      bytes += gen.hr();
+      bytes += gen.text('Terima kasih',
+          styles: const PosStyles(align: PosAlign.center));
+      bytes += gen.text('Silalah datang lagi',
+          styles: const PosStyles(align: PosAlign.center));
+    }
+
+    bytes += gen.feed(2);
+    bytes += gen.cut();
+
+    await PrintBluetoothThermal.writeBytes(bytes);
+  }
+
+  /// Cetak teks ujian — untuk sahkan sambungan sebelum guna sebenar.
+  static Future<void> cetakUjian({PaperSize lebarKertas = PaperSize.mm58}) async {
+    final profil = await CapabilityProfile.load();
+    final gen = Generator(lebarKertas, profil);
+    List<int> bytes = [];
+    bytes += gen.text('UJIAN PRINTER',
+        styles: const PosStyles(align: PosAlign.center, bold: true));
+    bytes += gen.text('Sambungan berjaya', styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.feed(2);
+    bytes += gen.cut();
+    await PrintBluetoothThermal.writeBytes(bytes);
+  }
+}
