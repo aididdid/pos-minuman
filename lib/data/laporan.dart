@@ -2,6 +2,8 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'teks.dart';
+
 /// Jana laporan PDF — harian, bulanan, tahunan.
 /// Pelanggan boleh muat turun dan simpan untuk rekod sendiri.
 class Laporan {
@@ -43,7 +45,7 @@ class Laporan {
                 pw.SizedBox(height: 2),
                 pw.Text(tajuk, style: const pw.TextStyle(fontSize: 13)),
                 pw.SizedBox(height: 2),
-                pw.Text('${_fmtTarikh(dari)}  hingga  ${_fmtTarikh(sampai)}',
+                pw.Text('${_fmtTarikh(dari)}  ${T.hingga}  ${_fmtTarikh(sampai)}',
                     style: const pw.TextStyle(
                         fontSize: 10, color: PdfColors.grey700)),
               ],
@@ -61,10 +63,10 @@ class Laporan {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                _kotak('Jumlah Resit', ringkasan['bil']!.toStringAsFixed(0)),
-                _kotak('Jumlah Jualan', 'RM ${_fmt.format(ringkasan['jumlah'])}'),
+                _kotak(T.jumlahResit, ringkasan['bil']!.toStringAsFixed(0)),
+                _kotak(T.jumlahJualan, 'RM ${_fmt.format(ringkasan['jumlah'])}'),
                 _kotak(
-                    'Purata / Resit',
+                    T.purata,
                     ringkasan['bil']! > 0
                         ? 'RM ${_fmt.format(ringkasan['jumlah']! / ringkasan['bil']!)}'
                         : 'RM 0.00'),
@@ -75,12 +77,12 @@ class Laporan {
 
           // ---- item paling laku ----
           if (itemLaku.isNotEmpty) ...[
-            pw.Text('Jualan Ikut Item',
+            pw.Text(T.jualanIkutItem,
                 style:
                     pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
-              headers: const ['Item', 'Qty', 'Jumlah (RM)'],
+              headers: ['${T.item}', 'Qty', '${T.jumlah} (RM)'],
               data: itemLaku
                   .map((r) => [
                         r['nama'].toString(),
@@ -104,12 +106,12 @@ class Laporan {
 
           // ---- pecahan harian (bulanan/tahunan) ----
           if (harian.isNotEmpty) ...[
-            pw.Text('Pecahan Harian',
+            pw.Text(T.pecahanHarian,
                 style:
                     pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
-              headers: const ['Tarikh', 'Resit', 'Jualan (RM)'],
+              headers: [T.tarikh, T.jumlahResit, '${T.jumlahJualan} (RM)'],
               data: harian
                   .map((r) => [
                         _fmtTarikh(r['tarikh'].toString()),
@@ -133,7 +135,7 @@ class Laporan {
           pw.SizedBox(height: 24),
           pw.Divider(),
           pw.Text(
-            'Dijana pada ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
+            '${T.dijanaPada} ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
             style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
           ),
         ],

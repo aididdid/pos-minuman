@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../data/db.dart';
 import '../data/printer.dart';
+import '../data/teks.dart';
 
 /// Paparan resit di skrin — untuk pelanggan ambil gambar
 /// apabila resit fizikal tidak keluar (printer rosak / tiada kertas).
@@ -75,7 +76,7 @@ class _SkrinResitState extends State<SkrinResit> {
     try {
       final sedia = await Printer.sedia();
       if (!sedia) {
-        _pesan('Printer belum disambung. Pair dalam Settings Bluetooth.');
+        _pesan(T.printerBelumSambungPair);
         return;
       }
       await Printer.cetakResit(
@@ -93,9 +94,9 @@ class _SkrinResitState extends State<SkrinResit> {
         _dicetak = true;
         _bolehCetak = false;
       });
-      _pesan('Resit dicetak');
+      _pesan(T.resitDicetak);
     } catch (e) {
-      _pesan('Cetak gagal: $e');
+      _pesan('${T.gagalCetak}: \$e');
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -115,7 +116,7 @@ class _SkrinResitState extends State<SkrinResit> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Resit #$noResit'),
+        title: Text('${T.resit} #$noResit'),
         actions: [
           if (_dicetak)
             IconButton(
@@ -143,8 +144,7 @@ class _SkrinResitState extends State<SkrinResit> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Resit ini belum dicetak. Pelanggan boleh ambil '
-                      'gambar skrin ini sebagai bukti pembelian.',
+                      T.belumDicetakNota,
                       style:
                           TextStyle(fontSize: 13, color: Colors.brown.shade800),
                     ),
@@ -162,7 +162,7 @@ class _SkrinResitState extends State<SkrinResit> {
                   const Icon(Icons.check_circle_outline,
                       size: 20, color: Colors.green),
                   const SizedBox(width: 10),
-                  Text('Resit sudah dicetak',
+                  Text(T.sudahDicetak,
                       style: TextStyle(
                           fontSize: 13, color: Colors.green.shade800)),
                 ],
@@ -214,10 +214,10 @@ class _SkrinResitState extends State<SkrinResit> {
                       const SizedBox(height: 16),
                       const _GarisPutus(),
 
-                      _baris('Tarikh',
+                      _baris(T.tarikh,
                           DateFormat('dd/MM/yyyy').format(masa)),
-                      _baris('Masa', DateFormat('HH:mm').format(masa)),
-                      _baris('No. Resit', '#$noResit'),
+                      _baris(T.masa, DateFormat('HH:mm').format(masa)),
+                      _baris(T.noResit, '#$noResit'),
                       const SizedBox(height: 12),
                       const _GarisPutus(),
 
@@ -275,7 +275,7 @@ class _SkrinResitState extends State<SkrinResit> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'JUMLAH  ($_bil item)',
+                              '${T.jumlah}  ($_bil ${T.item})',
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
@@ -297,7 +297,7 @@ class _SkrinResitState extends State<SkrinResit> {
                       const _GarisPutus(),
                       const SizedBox(height: 16),
                       const Text(
-                        'Terima kasih',
+                        T.terimaKasih,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -305,7 +305,7 @@ class _SkrinResitState extends State<SkrinResit> {
                         ),
                       ),
                       const Text(
-                        'Silalah datang lagi',
+                        T.datangLagi,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -314,7 +314,7 @@ class _SkrinResitState extends State<SkrinResit> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Resit tidak dicetak',
+                        T.resitTidakDicetak,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
@@ -346,7 +346,7 @@ class _SkrinResitState extends State<SkrinResit> {
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.print),
-                        label: const Text('Cetak'),
+                        label: Text(T.cetak),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -354,7 +354,7 @@ class _SkrinResitState extends State<SkrinResit> {
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Selesai'),
+                      child: Text(T.selesai),
                     ),
                   ),
                 ],

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../data/db.dart';
 import '../data/eksport.dart';
+import '../data/teks.dart';
 import '../data/laporan.dart';
 
 /// Skrin laporan — harian, bulanan, tahunan.
@@ -90,11 +91,11 @@ class SkrinLaporanState extends State<SkrinLaporan> {
   String get _tajuk {
     switch (_julat) {
       case Julat.harian:
-        return 'Laporan Harian — ${_tarikhFmt.format(_tarikh)}';
+        return '${T.laporanHarian} — ${_tarikhFmt.format(_tarikh)}';
       case Julat.bulanan:
-        return 'Laporan Bulanan — ${DateFormat('MMMM yyyy').format(_tarikh)}';
+        return '${T.laporanBulanan} — ${DateFormat('MMMM yyyy').format(_tarikh)}';
       case Julat.tahunan:
-        return 'Laporan Tahunan — ${_tarikh.year}';
+        return '${T.laporanTahunan} — ${_tarikh.year}';
     }
   }
 
@@ -122,7 +123,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
       );
       await Eksport.kongsiPdf(bytes, _namaFail);
     } catch (e) {
-      _pesan('Gagal jana PDF: $e');
+      _pesan('${T.gagalJanaPdf}: \$e');
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -135,7 +136,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
       final fail = await Eksport.csv(dari, sampai);
       await Eksport.kongsi(fail, 'Jualan $dari hingga $sampai');
     } catch (e) {
-      _pesan('Gagal eksport CSV: $e');
+      _pesan('${T.gagalEksportCsv}: \$e');
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -161,7 +162,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan')),
+      appBar: AppBar(title: Text(T.laporan)),
       body: Column(
         children: [
           // ---- pemilih julat ----
@@ -171,9 +172,9 @@ class SkrinLaporanState extends State<SkrinLaporan> {
               children: [
                 SegmentedButton<Julat>(
                   segments: const [
-                    ButtonSegment(value: Julat.harian, label: Text('Harian')),
-                    ButtonSegment(value: Julat.bulanan, label: Text('Bulanan')),
-                    ButtonSegment(value: Julat.tahunan, label: Text('Tahunan')),
+                    ButtonSegment(value: Julat.harian, label: Text(T.harian)),
+                    ButtonSegment(value: Julat.bulanan, label: Text(T.bulanan)),
+                    ButtonSegment(value: Julat.tahunan, label: Text(T.tahunan)),
                   ],
                   selected: {_julat},
                   onSelectionChanged: (s) async {
@@ -202,10 +203,10 @@ class SkrinLaporanState extends State<SkrinLaporan> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _angka('Resit', _ringkasan['bil']!.toStringAsFixed(0)),
-                    _angka('Jualan', 'RM ${_fmt.format(_ringkasan['jumlah'])}'),
+                    _angka(T.jumlahResit, _ringkasan['bil']!.toStringAsFixed(0)),
+                    _angka(T.jumlahJualan, 'RM ${_fmt.format(_ringkasan['jumlah'])}'),
                     _angka(
-                      'Purata',
+                      T.purata,
                       _ringkasan['bil']! > 0
                           ? 'RM ${_fmt.format(_ringkasan['jumlah']! / _ringkasan['bil']!)}'
                           : 'RM 0.00',
@@ -225,7 +226,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
                   child: FilledButton.icon(
                     onPressed: _sibuk ? null : _pdf,
                     icon: const Icon(Icons.picture_as_pdf),
-                    label: const Text('Muat Turun PDF'),
+                    label: Text(T.muatTurunPdf),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -233,7 +234,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
                   child: OutlinedButton.icon(
                     onPressed: _sibuk ? null : _csv,
                     icon: const Icon(Icons.table_chart_outlined),
-                    label: const Text('Eksport CSV'),
+                    label: Text(T.eksportCsv),
                   ),
                 ),
               ],
@@ -243,7 +244,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
           // ---- senarai item ----
           Expanded(
             child: _item.isEmpty
-                ? const Center(child: Text('Tiada jualan untuk tempoh ini'))
+                ? Center(child: Text(T.tiadaJualanTempoh))
                 : ListView.separated(
                     itemCount: _item.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
@@ -251,7 +252,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
                       final r = _item[i];
                       return ListTile(
                         title: Text(r['nama'].toString()),
-                        subtitle: Text('${r['qty']} gelas'),
+                        subtitle: Text('${r['qty']} ${T.gelas}'),
                         trailing: Text(
                           'RM ${_fmt.format((r['jumlah'] as num).toDouble())}',
                           style: const TextStyle(

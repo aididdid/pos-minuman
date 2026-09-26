@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../data/db.dart';
 import '../data/printer.dart';
+import '../data/teks.dart';
 import 'resit.dart';
 import 'sejarah.dart';
 
@@ -113,7 +114,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
   void _batal() {
     if (_cart.isEmpty) return;
     setState(() => _cart.clear());
-    _pesan('Pesanan dibatalkan');
+    _pesan(T.pesananDibatalkan);
   }
 
   List<Map<String, dynamic>> get _itemsCart => _cart.entries
@@ -127,7 +128,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
   /// Selesaikan pesanan — simpan, kemudian papar resit.
   Future<void> _selesaikan({required bool cetak}) async {
     if (_cart.isEmpty) {
-      _pesan('Tiada item dalam pesanan');
+      _pesan(T.tiadaItem);
       return;
     }
 
@@ -156,7 +157,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
           );
           berjayaCetak = true;
         } catch (e) {
-          _pesan('Cetak gagal, pesanan tetap disimpan.');
+          _pesan(T.cetakGagalDisimpan);
         }
       }
 
@@ -199,7 +200,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
     try {
       final resit = await Db.resitTerakhir();
       if (resit == null) {
-        _pesan('Tiada resit untuk dicetak semula');
+        _pesan(T.tiadaResitCetakSemula);
         return;
       }
       final t = await Db.tetapan();
@@ -243,10 +244,10 @@ class SkrinPesananState extends State<SkrinPesanan> {
         items: butiran,
       );
       await Db.tandakanDicetak(j['id'] as int);
-      _pesan('Resit #$noResit dicetak semula');
+      _pesan('${T.resitDicetakSemula} #\$noResit');
       await _muat();
     } catch (e) {
-      _pesan('Gagal: $e');
+      _pesan('${T.gagal}: \$e');
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -272,7 +273,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pesanan'),
+        title: Text(T.pesanan),
         actions: [
           IconButton(
             tooltip: 'Sejarah pesanan',
@@ -314,7 +315,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
                       color: _printerSedia ? Colors.green : Colors.grey,
                     ),
                     const SizedBox(width: 3),
-                    Text('$_bilHari resit',
+                    Text('$_bilHari ${T.resitKecil}',
                         style: const TextStyle(fontSize: 10)),
                   ],
                 ),
@@ -376,7 +377,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        Text('Pesanan ($_bilCart item)',
+                        Text('${T.pesanan} ($_bilCart ${T.item})',
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.bold)),
                         const Spacer(),
@@ -445,7 +446,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('JUMLAH',
+                          Text(T.jumlah,
                               style: TextStyle(
                                   fontSize: 10,
                                   color: Colors.grey.shade600)),
@@ -475,7 +476,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
                     : Icon(_printerSedia
                         ? Icons.print
                         : Icons.check_circle_outline),
-                label: Text(_printerSedia ? 'CETAK' : 'SIMPAN'),
+                label: Text(_printerSedia ? T.cetakResit : T.selesaiHuruf),
               ),
             ),
           ],
@@ -500,7 +501,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
               Container(
                 padding: const EdgeInsets.all(12),
                 width: double.infinity,
-                child: Text('Pesanan Semasa',
+                child: Text(T.pesananSemasa,
                     style: Theme.of(context).textTheme.titleMedium),
               ),
               const Divider(height: 1),
@@ -517,7 +518,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'Printer tiada — resit akan dipapar di skrin',
+                          T.printerTiadaResitSkrin,
                           style: TextStyle(
                               fontSize: 11, color: Colors.grey.shade600),
                           textAlign: TextAlign.center,
@@ -544,7 +545,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
       return const Center(
           child: Padding(
         padding: EdgeInsets.all(24),
-        child: Text('Tiada menu. Tambah dalam Tetapan > Menu.',
+        child: Text(T.tiadaMenuTambah,
             textAlign: TextAlign.center),
       ));
     }
@@ -572,7 +573,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
   Widget _senaraiCart() {
     if (_cart.isEmpty) {
       return const Center(
-          child: Text('Tekan menu untuk mula',
+          child: Text(T.tekanMenu,
               style: TextStyle(color: Colors.grey)));
     }
     return ListView(
@@ -608,7 +609,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('JUMLAH  ($_bilCart item)',
+        Text('${T.jumlah}  ($_bilCart ${T.item})',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         Text('RM ${_fmt.format(_jumlahCart)}',
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
@@ -630,7 +631,7 @@ class SkrinPesananState extends State<SkrinPesanan> {
                 child: CircularProgressIndicator(strokeWidth: 2))
             : Icon(_printerSedia ? Icons.print : Icons.check_circle_outline),
         label: Text(
-          _printerSedia ? 'CETAK RESIT' : 'SIMPAN PESANAN',
+          _printerSedia ? T.cetakResit : T.simpanPesanan,
           style: const TextStyle(fontSize: 16),
         ),
       ),
@@ -643,14 +644,14 @@ class SkrinPesananState extends State<SkrinPesanan> {
         Expanded(
           child: OutlinedButton(
             onPressed: _sibuk ? null : _batal,
-            child: const Text('Batal'),
+            child: Text(T.batal),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: OutlinedButton(
             onPressed: _sibuk ? null : _cetakSemula,
-            child: const Text('Cetak Semula'),
+            child: Text(T.cetakSemula),
           ),
         ),
       ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/db.dart';
+import '../data/teks.dart';
 import 'resit.dart';
 
 /// Sejarah pesanan — untuk kes pelanggan datang semula minta resit.
@@ -90,10 +91,10 @@ class _SkrinSejarahState extends State<SkrinSejarah> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sejarah Pesanan'),
+        title: Text(T.sejarahPesanan),
         actions: [
           IconButton(
-            tooltip: 'Muat semula',
+            tooltip: T.refresh,
             icon: const Icon(Icons.refresh),
             onPressed: _muat,
           ),
@@ -107,7 +108,7 @@ class _SkrinSejarahState extends State<SkrinSejarah> {
             child: TextField(
               controller: _carianCtl,
               decoration: InputDecoration(
-                hintText: 'Cari no. resit atau tarikh (2026-09-27)',
+                hintText: T.cariResitAtauTarikh,
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _carianCtl.text.isEmpty
                     ? null
@@ -130,8 +131,8 @@ class _SkrinSejarahState extends State<SkrinSejarah> {
                     ? Center(
                         child: Text(
                           _carianCtl.text.isEmpty
-                              ? 'Tiada pesanan lagi'
-                              : 'Tiada pesanan sepadan',
+                              ? T.tiadaPesanan
+                              : T.tiadaSepadan,
                           style: const TextStyle(color: Colors.grey),
                         ),
                       )
@@ -168,7 +169,7 @@ class _SkrinSejarahState extends State<SkrinSejarah> {
                                   Icon(Icons.print_disabled,
                                       size: 12, color: Colors.orange.shade700),
                                   const SizedBox(width: 2),
-                                  Text('belum cetak',
+                                  Text(T.belumCetak,
                                       style: TextStyle(
                                           fontSize: 11,
                                           color: Colors.orange.shade700)),

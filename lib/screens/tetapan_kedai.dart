@@ -112,7 +112,7 @@ class _SkrinTetapanKedaiState extends State<SkrinTetapanKedai> {
                   controller: _kakiCtl,
                   decoration: InputDecoration(
                     labelText: T.barisBawahResit,
-                    hintText: 'Terima kasih',
+                    hintText: T.terimaKasih,
                     border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.sentences,

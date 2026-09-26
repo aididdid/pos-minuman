@@ -69,6 +69,7 @@ class T {
   static String get simpanPesanan => _p('SIMPAN PESANAN', 'SAVE ORDER');
   static String get cetak => _p('Cetak', 'Print');
   static String get simpanPendek => _p('SIMPAN', 'SAVE');
+  static String get selesaiHuruf => _p('SELESAI', 'DONE');
   static String get cetakSemula => _p('Cetak Semula', 'Reprint');
   static String get sejarah => _p('Sejarah pesanan', 'Order history');
   static String get resit => _p('Resit', 'Receipt');
@@ -229,6 +230,12 @@ class T {
   static String get tukarBahasa => _p('Tukar Bahasa', 'Change Language');
   static String get bahasaMelayu => _p('Bahasa Melayu', 'Malay');
   static String get bahasaInggeris => _p('English', 'English');
+
+
+  // ---- mesej ralat am ----
+  static String get gagal => _p('Gagal', 'Failed');
+  static String get gagalJanaPdf => _p('Gagal jana PDF', 'Failed to generate PDF');
+  static String get gagalEksportCsv => _p('Gagal eksport CSV', 'Failed to export CSV');
 
   // ---- mesej printer ----
   static String get gagalSambung => _p('Gagal sambung printer', 'Failed to connect');
