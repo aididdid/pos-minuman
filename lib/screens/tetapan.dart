@@ -26,11 +26,18 @@ class SkrinTetapanState extends State<SkrinTetapan> {
 
   // ---- keadaan printer ----
   List<BluetoothInfo> _paired = [];
+  List<BluetoothInfo> _pairedDitapis = [];
   String? _macTerpilih;
   bool _btHidup = false;
   bool _adaKebenaran = true;
   bool _tersambung = false;
   bool _sibuk = false;
+
+  /// Kad printer boleh ditutup — supaya menu boleh dicapai.
+  /// Ditutup automatik bila printer sudah tersambung.
+  bool _printerTerbuka = true;
+
+  final _carianPrinterCtl = TextEditingController();
 
   @override
   void initState() {
@@ -38,11 +45,13 @@ class SkrinTetapanState extends State<SkrinTetapan> {
     _muat();
     _semakPrinter();
     _carianCtl.addListener(_tapisan);
+    _carianPrinterCtl.addListener(_tapisanPrinter);
   }
 
   @override
   void dispose() {
     _carianCtl.dispose();
+    _carianPrinterCtl.dispose();
     super.dispose();
   }
 
@@ -95,6 +104,49 @@ class SkrinTetapanState extends State<SkrinTetapan> {
       _btHidup = hidup;
       _tersambung = tersambung;
       _paired = senarai;
+      // kalau sudah tersambung, tutup kad supaya menu boleh dicapai
+      if (tersambung) _printerTerbuka = false;
+      _tapisanPrinter();
+    });
+  }
+
+  /// Tapis senarai peranti Bluetooth.
+  ///
+  /// Peranti yang di-pair termasuk fon kepala, kereta, jam — bukan
+  /// printer. Kalau senarai panjang, menu di bawah tertolak keluar
+  /// skrin. Kita tunjukkan calon printer dahulu, dan selebihnya
+  /// hanya bila dicari.
+  void _tapisanPrinter() {
+    final q = _carianPrinterCtl.text.trim().toLowerCase();
+
+    bool nampakMacamPrinter(BluetoothInfo p) {
+      final n = p.name.toLowerCase();
+      // nama yang biasanya BUKAN printer
+      const bukanPrinter = [
+        'melo', 'buds', 'airpod', 'headphone', 'headset',
+        'car-kit', 'car kit', 'proton', 'perodua', 'tripod',
+        'watch', 'band', 'speaker', 'soundbar', 'tv',
+        'pc', 'laptop', 'note', 'phone', 'redmi', 'oppo',
+        'vivo', 'samsung', 'iphone', 'honor', 'realme',
+      ];
+      for (final b in bukanPrinter) {
+        if (n.contains(b)) return false;
+      }
+      return true;
+    }
+
+    setState(() {
+      if (q.isEmpty) {
+        _pairedDitapis = _paired.where(nampakMacamPrinter).toList();
+        // kalau tiada calon langsung, tunjuk semua
+        if (_pairedDitapis.isEmpty) _pairedDitapis = _paired;
+      } else {
+        _pairedDitapis = _paired
+            .where((p) =>
+                p.name.toLowerCase().contains(q) ||
+                p.macAdress.toLowerCase().contains(q))
+            .toList();
+      }
     });
   }
 
@@ -626,56 +678,122 @@ class SkrinTetapanState extends State<SkrinTetapan> {
               ],
             )
           else ...[
-            // senarai printer yang di-pair
-            ..._paired.map((p) {
-              final dipilih = _macTerpilih == p.macAdress;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: InkWell(
-                  onTap: _sibuk ? null : () => _sambung(p.macAdress),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: dipilih
-                          ? Colors.green.shade100
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: dipilih
-                            ? Colors.green.shade400
-                            : Colors.grey.shade300,
+            // senarai boleh skrol sendiri, tinggi terhad — supaya
+            // menu di bawah TIDAK tertolak keluar skrin
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // carian peranti (kalau senarai panjang)
+                  if (_paired.length > 4)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TextField(
+                        controller: _carianPrinterCtl,
+                        decoration: InputDecoration(
+                          hintText: 'Cari peranti...',
+                          prefixIcon: const Icon(Icons.search, size: 18),
+                          isDense: true,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          dipilih ? Icons.check_circle : Icons.print_outlined,
-                          size: 18,
-                          color: dipilih ? Colors.green.shade700 : Colors.grey,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            p.name.isEmpty ? p.macAdress : p.name,
-                            style: const TextStyle(fontSize: 14),
-                            overflow: TextOverflow.ellipsis,
+                  Flexible(
+                    child: _pairedDitapis.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Text(
+                                'Tiada peranti sepadan carian.\n'
+                                'Kalau printer tidak kelihatan, pair ia '
+                                'dalam Settings Bluetooth dahulu.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey.shade700),
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: _pairedDitapis.length,
+                            itemBuilder: (ctx, i) {
+                              final p = _pairedDitapis[i];
+                              final dipilih = _macTerpilih == p.macAdress;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: InkWell(
+                                  onTap: _sibuk
+                                      ? null
+                                      : () => _sambung(p.macAdress),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: dipilih
+                                          ? Colors.green.shade100
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: dipilih
+                                            ? Colors.green.shade400
+                                            : Colors.grey.shade300,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          dipilih
+                                              ? Icons.check_circle
+                                              : Icons.print_outlined,
+                                          size: 18,
+                                          color: dipilih
+                                              ? Colors.green.shade700
+                                              : Colors.grey,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            p.name.isEmpty
+                                                ? p.macAdress
+                                                : p.name,
+                                            style:
+                                                const TextStyle(fontSize: 14),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Text(
+                                          p.macAdress,
+                                          style: TextStyle(
+                                              fontSize: 10,
+                                              color: Colors.grey.shade600),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                        Text(
-                          p.macAdress,
-                          style: TextStyle(
-                              fontSize: 10, color: Colors.grey.shade600),
-                        ),
-                      ],
-                    ),
                   ),
-                ),
-              );
-            }),
+                ],
+              ),
+            ),
 
-            const SizedBox(height: 4),
+            if (_paired.length > _pairedDitapis.length &&
+                _carianPrinterCtl.text.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${_paired.length - _pairedDitapis.length} peranti lain '
+                  'disembunyikan — taip nama untuk cari.',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+              ),
+
+            const SizedBox(height: 8),
             Row(
               children: [
                 if (_tersambung)
