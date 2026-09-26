@@ -148,7 +148,7 @@ class T {
   static String get namaKedai => _p('Nama Kedai', 'Shop Name');
   static String get printer => _p('Printer', 'Printer');
   static String get menu => _p('Menu', 'Menu');
-  static String get bahasa => _p('Bahasa', 'Language');
+  static String get labelBahasa => _p('Bahasa', 'Language');
   static String get namaKedaiKosong =>
       _p('Nama kedai tidak boleh kosong', 'Shop name cannot be empty');
   static String get contohNamaKedai =>

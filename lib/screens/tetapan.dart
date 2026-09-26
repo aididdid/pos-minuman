@@ -146,7 +146,7 @@ class SkrinTetapanState extends State<SkrinTetapan> {
           ),
           _tile(
             ikon: Icons.language,
-            tajuk: T.bahasa,
+            tajuk: T.labelBahasa,
             nilai: T.en ? 'English' : 'Bahasa Melayu',
             onTap: _tukarBahasa,
           ),
