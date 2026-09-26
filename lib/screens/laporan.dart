@@ -11,12 +11,12 @@ class SkrinLaporan extends StatefulWidget {
   const SkrinLaporan({super.key});
 
   @override
-  State<SkrinLaporan> createState() => _SkrinLaporanState();
+  State<SkrinLaporan> createState() => SkrinLaporanState();
 }
 
 enum Julat { harian, bulanan, tahunan }
 
-class _SkrinLaporanState extends State<SkrinLaporan> {
+class SkrinLaporanState extends State<SkrinLaporan> {
   final _fmt = NumberFormat('#,##0.00');
   final _tarikhFmt = DateFormat('dd/MM/yyyy');
 
@@ -41,6 +41,13 @@ class _SkrinLaporanState extends State<SkrinLaporan> {
     if (!mounted) return;
     setState(() =>
         namaKedai = (t['nama_kedai'] as String?) ?? 'KEDAI MINUMAN');
+  }
+
+  /// Dipanggil dari SkrinUtama bila tab Laporan ditekan —
+  /// supaya jualan terbaru terus kelihatan.
+  void muatSemula() {
+    _muatNama();
+    _muat();
   }
 
   /// Julat tarikh (dari, sampai) dalam format ISO YYYY-MM-DD.

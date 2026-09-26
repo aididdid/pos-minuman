@@ -13,10 +13,10 @@ class SkrinTetapan extends StatefulWidget {
   const SkrinTetapan({super.key});
 
   @override
-  State<SkrinTetapan> createState() => _SkrinTetapanState();
+  State<SkrinTetapan> createState() => SkrinTetapanState();
 }
 
-class _SkrinTetapanState extends State<SkrinTetapan> {
+class SkrinTetapanState extends State<SkrinTetapan> {
   final _fmt = NumberFormat('#,##0.00');
   final _carianCtl = TextEditingController();
 
@@ -61,6 +61,12 @@ class _SkrinTetapanState extends State<SkrinTetapan> {
     final t = await Db.tetapan();
     if (!mounted) return;
     setState(() => _tetapan = t);
+  }
+
+  /// Dipanggil dari SkrinUtama bila tab Tetapan ditekan.
+  void muatSemula() {
+    _muat();
+    _semakPrinter();
   }
 
   void _tapisan() {

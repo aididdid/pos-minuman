@@ -37,10 +37,10 @@ class SkrinPesanan extends StatefulWidget {
   const SkrinPesanan({super.key});
 
   @override
-  State<SkrinPesanan> createState() => _SkrinPesananState();
+  State<SkrinPesanan> createState() => SkrinPesananState();
 }
 
-class _SkrinPesananState extends State<SkrinPesanan> {
+class SkrinPesananState extends State<SkrinPesanan> {
   final _fmt = NumberFormat('#,##0.00');
 
   List<Map<String, Object?>> _menu = [];
@@ -78,6 +78,10 @@ class _SkrinPesananState extends State<SkrinPesanan> {
       _printerSedia = sedia;
     });
   }
+
+  /// Dipanggil dari SkrinUtama bila tab Pesanan ditekan —
+  /// supaya jumlah hari ini dan keadaan printer sentiasa terkini.
+  void muatSemula() => _muat();
 
   double get _jumlahCart => _cart.values
       .fold(0.0, (s, it) => s + (it['harga'] as double) * (it['qty'] as int));
