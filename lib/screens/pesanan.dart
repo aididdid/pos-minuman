@@ -542,11 +542,10 @@ class SkrinPesananState extends State<SkrinPesanan> {
 
   Widget _gridMenu({required double crossAxisExtent}) {
     if (_menu.isEmpty) {
-      return const Center(
+      return Center(
           child: Padding(
-        padding: EdgeInsets.all(24),
-        child: Text(T.tiadaMenuTambah,
-            textAlign: TextAlign.center),
+        padding: const EdgeInsets.all(24),
+        child: Text(T.tiadaMenuTambah, textAlign: TextAlign.center),
       ));
     }
     return GridView.builder(
@@ -572,9 +571,9 @@ class SkrinPesananState extends State<SkrinPesanan> {
 
   Widget _senaraiCart() {
     if (_cart.isEmpty) {
-      return const Center(
+      return Center(
           child: Text(T.tekanMenu,
-              style: TextStyle(color: Colors.grey)));
+              style: const TextStyle(color: Colors.grey)));
     }
     return ListView(
       shrinkWrap: true,

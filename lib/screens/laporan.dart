@@ -171,7 +171,7 @@ class SkrinLaporanState extends State<SkrinLaporan> {
             child: Row(
               children: [
                 SegmentedButton<Julat>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(value: Julat.harian, label: Text(T.harian)),
                     ButtonSegment(value: Julat.bulanan, label: Text(T.bulanan)),
                     ButtonSegment(value: Julat.tahunan, label: Text(T.tahunan)),

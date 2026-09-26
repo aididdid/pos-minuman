@@ -296,18 +296,18 @@ class _SkrinResitState extends State<SkrinResit> {
 
                       const _GarisPutus(),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         T.terimaKasih,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 13,
                           fontFamily: 'monospace',
                         ),
                       ),
-                      const Text(
+                      Text(
                         T.datangLagi,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 13,
                           fontFamily: 'monospace',
                         ),
