@@ -69,6 +69,19 @@ class Printer {
     }
   }
 
+  /// Nama printer yang sedang tersambung, kalau dapat diketahui.
+  static Future<String> namaTersambung() async {
+    try {
+      final senarai = await senaraiPaired();
+      for (final p in senarai) {
+        if (await PrintBluetoothThermal.connectionStatus) {
+          return p.name.isEmpty ? p.macAdress : p.name;
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
   /// Bina dan hantar resit.
   ///
   /// [lebarKertas] — PaperSize.mm58 atau PaperSize.mm80
@@ -155,13 +168,21 @@ class Printer {
   }
 
   /// Cetak teks ujian — untuk sahkan sambungan sebelum guna sebenar.
-  static Future<void> cetakUjian({PaperSize lebarKertas = PaperSize.mm58}) async {
+  static Future<void> cetakUjian({
+    String namaKedai = 'KEDAI MINUMAN',
+    int saizKertas = 58,
+  }) async {
     final profil = await CapabilityProfile.load();
-    final gen = Generator(lebarKertas, profil);
+    final gen = Generator(
+        saizKertas == 80 ? PaperSize.mm80 : PaperSize.mm58, profil);
     List<int> bytes = [];
-    bytes += gen.text('UJIAN PRINTER',
+    bytes += gen.text(namaKedai,
         styles: const PosStyles(align: PosAlign.center, bold: true));
-    bytes += gen.text('Sambungan berjaya', styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.hr();
+    bytes += gen.text('UJIAN PRINTER / TEST PRINT',
+        styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.text('Sambungan berjaya / Connection OK',
+        styles: const PosStyles(align: PosAlign.center));
     bytes += gen.feed(2);
     bytes += gen.cut();
     await PrintBluetoothThermal.writeBytes(bytes);

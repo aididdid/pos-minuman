@@ -1,32 +1,50 @@
 import 'package:flutter/material.dart';
 
+import 'data/db.dart';
+import 'data/teks.dart';
 import 'screens/pesanan.dart';
 import 'screens/laporan.dart';
 import 'screens/tetapan.dart';
 
-void main() => runApp(const PosMinumanApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Baca bahasa yang disimpan sebelum skrin pertama dibina,
+  // supaya UI tidak berkelip antara dua bahasa semasa mula.
+  try {
+    final t = await Db.tetapan();
+    final kod = (t['bahasa'] as String?) ?? 'ms';
+    T.tetapkan(kod == 'en' ? Bahasa.en : Bahasa.ms);
+  } catch (_) {
+    T.tetapkan(Bahasa.ms);
+  }
+  runApp(const PosMinumanApp());
+}
 
 class PosMinumanApp extends StatelessWidget {
   const PosMinumanApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'POS Minuman',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF00695C),
-        // Butang besar — untuk jari di kaunter, bukan tetikus.
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 52),
-            textStyle: const TextStyle(
-                fontSize: 16, fontWeight: FontWeight.bold),
+    // Dengar perubahan bahasa — seluruh aplikasi dibina semula
+    // apabila pengguna menukar bahasa.
+    return ValueListenableBuilder<Bahasa>(
+      valueListenable: T.pemberitahu,
+      builder: (ctx, bahasa, _) => MaterialApp(
+        title: 'POS Minuman',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorSchemeSeed: const Color(0xFF00695C),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              textStyle:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
           ),
         ),
+        home: const SkrinUtama(),
       ),
-      home: const SkrinUtama(),
     );
   }
 }
@@ -47,7 +65,6 @@ class SkrinUtama extends StatefulWidget {
 class _SkrinUtamaState extends State<SkrinUtama> {
   int _tab = 0;
 
-  /// Kunci untuk memaksa skrin dibina semula bila tab ditekan.
   final _kunciPesanan = GlobalKey<SkrinPesananState>();
   final _kunciLaporan = GlobalKey<SkrinLaporanState>();
   final _kunciTetapan = GlobalKey<SkrinTetapanState>();
@@ -66,11 +83,13 @@ class _SkrinUtamaState extends State<SkrinUtama> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _pilihTab,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-              icon: Icon(Icons.point_of_sale), label: 'Pesanan'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Laporan'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Tetapan'),
+              icon: const Icon(Icons.point_of_sale), label: T.pesanan),
+          NavigationDestination(
+              icon: const Icon(Icons.bar_chart), label: T.laporan),
+          NavigationDestination(
+              icon: const Icon(Icons.settings), label: T.tetapan),
         ],
       ),
     );

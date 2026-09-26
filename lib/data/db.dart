@@ -10,7 +10,8 @@ class Db {
   ///   v1 — menu, jualan, butiran
   ///   v2 — tambah jualan.dicetak (tanda resit fizikal sudah keluar)
   ///   v3 — tambah jadual tetapan (nama kedai, alamat)
-  static const int versi = 3;
+  ///   v4 — tambah tetapan.bahasa
+  static const int versi = 4;
 
   static Future<Database> get db async {
     _db ??= await _open();
@@ -40,6 +41,10 @@ class Db {
           await _ciptaJadualTetapan(d);
           await _isiTetapanAwal(d);
         }
+        if (dari < 4) {
+          await d.execute(
+              "ALTER TABLE tetapan ADD COLUMN bahasa TEXT NOT NULL DEFAULT 'ms'");
+        }
       },
     );
   }
@@ -52,7 +57,8 @@ class Db {
         nama_kedai   TEXT NOT NULL DEFAULT 'KEDAI MINUMAN',
         baris_alamat TEXT NOT NULL DEFAULT '',
         kaki_resit   TEXT NOT NULL DEFAULT 'Terima kasih',
-        saiz_kertas  INTEGER NOT NULL DEFAULT 58
+        saiz_kertas  INTEGER NOT NULL DEFAULT 58,
+        bahasa       TEXT NOT NULL DEFAULT 'ms'
       )
     ''');
   }
@@ -387,5 +393,11 @@ class Db {
       },
       where: 'id = 1',
     );
+  }
+
+  /// Simpan pilihan bahasa sahaja.
+  static Future<void> simpanBahasa(String kod) async {
+    final d = await db;
+    await d.update('tetapan', {'bahasa': kod}, where: 'id = 1');
   }
 }
