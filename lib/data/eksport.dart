@@ -49,7 +49,6 @@ class Eksport {
       ShareParams(files: [XFile(fail.path)], subject: namaFail),
     );
   }
-
   /// Bungkus nilai CSV supaya koma dalam nama tidak memecahkan baris.
   static String _petik(String s) =>
       s.contains(',') || s.contains('"') ? '"${s.replaceAll('"', '""')}"' : s;

@@ -4,28 +4,27 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
 
   # Simpanan tempatan (offline-first)
-  sqflite: ^2.4.3
-  path: ^1.9.0
+  sqflite: ^2.4.4
+  path: ^1.9.1
 
   # Cetak resit ke printer thermal Bluetooth
-  print_bluetooth_thermal: ^1.1.7
+  print_bluetooth_thermal: ^1.2.4
   esc_pos_utils_plus: ^2.0.4
 
   # Jana laporan PDF + kongsi
-  pdf: ^3.11.1
-  printing: ^5.13.2
-  share_plus: ^10.1.2
-  path_provider: ^2.1.5
+  pdf: ^3.13.1
+  share_plus: ^13.3.0
+  path_provider: ^2.1.6
 
   # Format tarikh & wang
-  intl: ^0.19.0
+  intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:
