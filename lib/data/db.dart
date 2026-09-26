@@ -239,6 +239,38 @@ class Db {
         where: 'batal = 0 AND dicetak = 0', orderBy: 'id DESC', limit: 50);
   }
 
+  /// Senarai jualan (tanpa butiran) untuk skrin sejarah.
+  ///
+  /// [carian] — nombor resit atau tarikh (YYYY-MM-DD), pilihan.
+  static Future<List<Map<String, Object?>>> senaraiJualan({
+    String? carian,
+    int had = 200,
+  }) async {
+    final d = await db;
+    if (carian != null && carian.trim().isNotEmpty) {
+      final q = carian.trim();
+      // buang '#' di hadapan kalau ada
+      final bersih = q.startsWith('#') ? q.substring(1) : q;
+      return d.query(
+        'jualan',
+        where: 'batal = 0 AND (CAST(no_resit AS TEXT) LIKE ? '
+            'OR substr(masa, 1, 10) LIKE ?)',
+        whereArgs: ['%$bersih%', '%$bersih%'],
+        orderBy: 'id DESC',
+        limit: had,
+      );
+    }
+    return d.query('jualan',
+        where: 'batal = 0', orderBy: 'id DESC', limit: had);
+  }
+
+  /// Butiran satu jualan — untuk papar semula resit.
+  static Future<List<Map<String, Object?>>> butiranJualan(int jualanId) async {
+    final d = await db;
+    return d.query('butiran',
+        where: 'jualan_id = ?', whereArgs: [jualanId], orderBy: 'id');
+  }
+
   static Future<int> bilanganBelumDicetak() async {
     final d = await db;
     final r = await d.rawQuery(

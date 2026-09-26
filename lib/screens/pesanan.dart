@@ -1,11 +1,11 @@
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 
 import '../data/db.dart';
 import '../data/printer.dart';
 import 'resit.dart';
+import 'sejarah.dart';
 
 /// Susun atur responsif.
 ///
@@ -274,6 +274,14 @@ class SkrinPesananState extends State<SkrinPesanan> {
       appBar: AppBar(
         title: const Text('Pesanan'),
         actions: [
+          IconButton(
+            tooltip: 'Sejarah pesanan',
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SkrinSejarah()),
+            ),
+          ),
           if (_belumDicetak > 0)
             Center(
               child: Padding(

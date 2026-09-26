@@ -42,6 +42,28 @@ class _SkrinResitState extends State<SkrinResit> {
   bool _sibuk = false;
   bool _dicetak = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _semakStatus();
+  }
+
+  /// Kalau resit ini dibuka dari sejarah, baca status cetak sebenar
+  /// dari pangkalan data — jangan andaikan ia belum dicetak.
+  Future<void> _semakStatus() async {
+    if (widget.jualanId == null) return;
+    final r = await Db.resitMengikutId(widget.jualanId!);
+    if (r == null || !mounted) return;
+    final j = r['jualan'] as Map<String, Object?>;
+    final sudah = (j['dicetak'] as int?) == 1;
+    setState(() {
+      _dicetak = sudah;
+      // resit lama yang sudah dicetak: jangan tawarkan cetak lagi
+      // sebagai keutamaan, tetapi masih benarkan kalau perlu
+      _bolehCetak = widget.bolehCetak;
+    });
+  }
+
   double get _jumlah => widget.items.fold<double>(
       0, (s, it) => s + (it['harga'] as double) * (it['qty'] as int));
 
@@ -95,6 +117,12 @@ class _SkrinResitState extends State<SkrinResit> {
       appBar: AppBar(
         title: Text('Resit #$noResit'),
         actions: [
+          if (_dicetak)
+            IconButton(
+              tooltip: 'Cetak sekali lagi',
+              icon: const Icon(Icons.print_outlined),
+              onPressed: _sibuk ? null : _cetak,
+            ),
           IconButton(
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.pop(context, true),
