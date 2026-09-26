@@ -191,7 +191,7 @@ class _SkrinResitState extends State<SkrinResit> {
                       const _GarisPutus(),
 
                       // item
-                      ...items.map((it) {
+                      ...widget.items.map((it) {
                         final qty = it['qty'] as int;
                         final harga = it['harga'] as double;
                         return Padding(
