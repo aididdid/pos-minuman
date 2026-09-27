@@ -1,4 +1,3 @@
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -53,6 +52,9 @@ class SkrinPesananState extends State<SkrinPesanan> {
   bool _printerSedia = false;
   bool _sibuk = false;
 
+  // tetapan printer semasa (jenis, ip, port, saiz kertas, nama kedai)
+  Map<String, Object?> _tp = {};
+
   /// Untuk telefon — panel cart boleh dibuka/tutup.
   bool _cartTerbuka = false;
 
@@ -66,13 +68,19 @@ class SkrinPesananState extends State<SkrinPesanan> {
     final menu = await Db.senaraiMenu();
     final hari = await Db.jumlahHariIni();
     final belum = await Db.bilanganBelumDicetak();
+    final tp = await Db.tetapan();
     bool sedia = false;
     try {
-      sedia = await Printer.sedia();
+      sedia = await Printer.sediaIkutJenis(
+        jenis: (tp['jenis_printer'] as String?) ?? 'bluetooth',
+        ip: (tp['ip_printer'] as String?) ?? '',
+        port: (tp['port_printer'] as int?) ?? 9100,
+      );
     } catch (_) {}
     if (!mounted) return;
     setState(() {
       _menu = menu;
+      _tp = tp;
       _jualanHari = hari['jumlah'] ?? 0;
       _bilHari = (hari['bil'] ?? 0).toInt();
       _belumDicetak = belum;
@@ -134,10 +142,9 @@ class SkrinPesananState extends State<SkrinPesanan> {
 
     setState(() => _sibuk = true);
     try {
-      final t = await Db.tetapan();
-      final namaKedai = (t['nama_kedai'] as String?) ?? 'KEDAI MINUMAN';
-      final alamat = (t['baris_alamat'] as String?) ?? '';
-      final saiz = (t['saiz_kertas'] as int?) ?? 58;
+      final namaKedai = (_tp['nama_kedai'] as String?) ?? 'KEDAI MINUMAN';
+      final alamat = (_tp['baris_alamat'] as String?) ?? '';
+      final saiz = (_tp['saiz_kertas'] as int?) ?? 58;
 
       final noResit = await Db.noResitSeterusnya();
       final items = _itemsCart;
@@ -147,13 +154,20 @@ class SkrinPesananState extends State<SkrinPesanan> {
 
       if (cetak && _printerSedia) {
         try {
-          await Printer.cetakResit(
+          final bytes = await Printer.binaResit(
             namaKedai: namaKedai,
             barisAlamat: alamat,
             noResit: noResit,
             masa: masa,
             items: items,
-            lebarKertas: saiz == 80 ? PaperSize.mm80 : PaperSize.mm58,
+            saizKertas: saiz,
+            barisKaki: (_tp['kaki_resit'] as String?) ?? 'Terima kasih',
+          );
+          await Printer.hantar(
+            bytes,
+            jenis: (_tp['jenis_printer'] as String?) ?? 'bluetooth',
+            ip: (_tp['ip_printer'] as String?) ?? '',
+            port: (_tp['port_printer'] as int?) ?? 9100,
           );
           berjayaCetak = true;
         } catch (e) {
@@ -203,9 +217,8 @@ class SkrinPesananState extends State<SkrinPesanan> {
         _pesan(T.tiadaResitCetakSemula);
         return;
       }
-      final t = await Db.tetapan();
-      final namaKedai = (t['nama_kedai'] as String?) ?? 'KEDAI MINUMAN';
-      final alamat = (t['baris_alamat'] as String?) ?? '';
+      final namaKedai = (_tp['nama_kedai'] as String?) ?? 'KEDAI MINUMAN';
+      final alamat = (_tp['baris_alamat'] as String?) ?? '';
 
       final j = resit['jualan'] as Map<String, Object?>;
       final butiran = (resit['butiran'] as List)
@@ -236,12 +249,20 @@ class SkrinPesananState extends State<SkrinPesanan> {
         return;
       }
 
-      await Printer.cetakResit(
+      final bytes = await Printer.binaResit(
         namaKedai: namaKedai,
         barisAlamat: alamat,
         noResit: noResit,
         masa: masa,
         items: butiran,
+        saizKertas: (_tp['saiz_kertas'] as int?) ?? 58,
+        barisKaki: (_tp['kaki_resit'] as String?) ?? 'Terima kasih',
+      );
+      await Printer.hantar(
+        bytes,
+        jenis: (_tp['jenis_printer'] as String?) ?? 'bluetooth',
+        ip: (_tp['ip_printer'] as String?) ?? '',
+        port: (_tp['port_printer'] as int?) ?? 9100,
       );
       await Db.tandakanDicetak(j['id'] as int);
       _pesan('${T.resitDicetakSemula} #\$noResit');

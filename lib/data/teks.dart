@@ -245,6 +245,29 @@ class T {
   static String get perantiDisembunyikan =>
       _p('peranti lain disembunyikan — taip nama untuk cari.',
          'other devices hidden — type a name to search.');
+
+  // ---- jenis sambungan ----
+  static String get jenisSambungan => _p('Jenis sambungan', 'Connection type');
+  static String get alamatIpPrinter => _p('Alamat IP printer', 'Printer IP address');
+  static String get ujiSambungan => _p('Uji Sambungan', 'Test Connection');
+  static String get caraSambungWifi => _p('Cara sambung printer WiFi', 'How to connect a WiFi printer');
+  static String get langkahWifi => _p(
+      '1.  Hidupkan printer dan tunggu ia bersedia.\n'
+      '2.  Pada peranti ini: Settings > WiFi. Sambung ke rangkaian '
+      'printer itu (nama biasanya seperti "POS-xxxx" atau "Printer_xxxx").\n'
+      '3.  Cari alamat IP printer — biasanya tercetak pada kertas ujian '
+      'printer, atau 192.168.49.1 untuk WiFi Direct.\n'
+      '4.  Taip IP itu di atas dan tekan Uji Sambungan.\n\n'
+      'Nota: untuk WiFi biasa (LAN), printer dan peranti ini mesti '
+      'pada rangkaian yang sama.',
+      '1.  Turn the printer on and wait for it to be ready.\n'
+      '2.  On this device: Settings > WiFi. Join the printer\'s network '
+      '(its name usually looks like "POS-xxxx" or "Printer_xxxx").\n'
+      '3.  Find the printer IP — it is usually printed on the printer\'s '
+      'test page, or 192.168.49.1 for WiFi Direct.\n'
+      '4.  Type that IP above and tap Test Connection.\n\n'
+      'Note: for a normal WiFi (LAN) printer, the printer and this '
+      'device must be on the same network.');
   static String get gagalCetak => _p('Cetak gagal', 'Print failed');
   static String get resitDicetak => _p('Resit dicetak', 'Receipt printed');
   static String get tiadaResitCetakSemula =>

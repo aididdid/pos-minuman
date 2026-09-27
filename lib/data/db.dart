@@ -11,7 +11,8 @@ class Db {
   ///   v2 — tambah jualan.dicetak (tanda resit fizikal sudah keluar)
   ///   v3 — tambah jadual tetapan (nama kedai, alamat)
   ///   v4 — tambah tetapan.bahasa
-  static const int versi = 4;
+  ///   v5 — tambah tetapan jenis_printer/ip_printer/port_printer
+  static const int versi = 5;
 
   static Future<Database> get db async {
     _db ??= await _open();
@@ -45,20 +46,33 @@ class Db {
           await d.execute(
               "ALTER TABLE tetapan ADD COLUMN bahasa TEXT NOT NULL DEFAULT 'ms'");
         }
+        if (dari < 5) {
+          await d.execute(
+              "ALTER TABLE tetapan ADD COLUMN jenis_printer TEXT NOT NULL DEFAULT 'bluetooth'");
+          await d.execute(
+              "ALTER TABLE tetapan ADD COLUMN ip_printer TEXT NOT NULL DEFAULT ''");
+          await d.execute(
+              'ALTER TABLE tetapan ADD COLUMN port_printer INTEGER NOT NULL DEFAULT 9100');
+        }
       },
     );
   }
 
   /// Jadual tetapan — satu baris sahaja (id = 1).
+  ///
+  /// [jenis_printer] — 'bluetooth' atau 'wifi'
   static Future<void> _ciptaJadualTetapan(Database d) async {
     await d.execute('''
       CREATE TABLE tetapan (
-        id          INTEGER PRIMARY KEY,
+        id           INTEGER PRIMARY KEY,
         nama_kedai   TEXT NOT NULL DEFAULT 'KEDAI MINUMAN',
         baris_alamat TEXT NOT NULL DEFAULT '',
         kaki_resit   TEXT NOT NULL DEFAULT 'Terima kasih',
         saiz_kertas  INTEGER NOT NULL DEFAULT 58,
-        bahasa       TEXT NOT NULL DEFAULT 'ms'
+        bahasa       TEXT NOT NULL DEFAULT 'ms',
+        jenis_printer TEXT NOT NULL DEFAULT 'bluetooth',
+        ip_printer   TEXT NOT NULL DEFAULT '',
+        port_printer INTEGER NOT NULL DEFAULT 9100
       )
     ''');
   }
@@ -399,5 +413,21 @@ class Db {
   static Future<void> simpanBahasa(String kod) async {
     final d = await db;
     await d.update('tetapan', {'bahasa': kod}, where: 'id = 1');
+  }
+
+  /// Simpan tetapan printer (jenis, IP, port).
+  ///
+  /// [jenis] — 'bluetooth' atau 'wifi'
+  static Future<void> simpanPrinter({
+    required String jenis,
+    required String ip,
+    required int port,
+  }) async {
+    final d = await db;
+    await d.update(
+      'tetapan',
+      {'jenis_printer': jenis, 'ip_printer': ip, 'port_printer': port},
+      where: 'id = 1',
+    );
   }
 }

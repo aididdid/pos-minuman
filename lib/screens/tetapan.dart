@@ -36,6 +36,25 @@ class SkrinTetapanState extends State<SkrinTetapan> {
   Future<void> _muat() async {
     final t = await Db.tetapan();
     final m = await Db.senaraiMenu();
+    final jenis = (t['jenis_printer'] as String?) ?? 'bluetooth';
+    final ip = (t['ip_printer'] as String?) ?? '';
+    final port = (t['port_printer'] as int?) ?? 9100;
+
+    if (jenis == 'wifi') {
+      final ok = ip.trim().isNotEmpty &&
+          await Printer.sediaIkutJenis(jenis: 'wifi', ip: ip, port: port);
+      if (!mounted) return;
+      setState(() {
+        _namaKedai = (t['nama_kedai'] as String?) ?? 'KEDAI MINUMAN';
+        _bilMenu = m.length;
+        _printerSedia = ok;
+        _statusPrinter = ok
+            ? 'WiFi $ip'
+            : (ip.trim().isEmpty ? T.belumSambung : 'WiFi tidak menjawab');
+      });
+      return;
+    }
+
     final kebenaran = await Printer.adaKebenaran();
     final hidup = kebenaran ? await Printer.bluetoothHidup() : false;
     final tersambung = hidup ? await Printer.sedia() : false;

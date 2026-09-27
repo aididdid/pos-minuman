@@ -74,18 +74,29 @@ class _SkrinResitState extends State<SkrinResit> {
   Future<void> _cetak() async {
     setState(() => _sibuk = true);
     try {
-      final sedia = await Printer.sedia();
+      final tp = await Db.tetapan();
+      final jenis = (tp['jenis_printer'] as String?) ?? 'bluetooth';
+      final ip = (tp['ip_printer'] as String?) ?? '';
+      final port = (tp['port_printer'] as int?) ?? 9100;
+
+      final sedia = await Printer.sediaIkutJenis(jenis: jenis, ip: ip, port: port);
       if (!sedia) {
-        _pesan(T.printerBelumSambungPair);
+        _pesan(jenis == 'wifi'
+            ? 'Printer WiFi tidak menjawab. Semak IP dalam Tetapan.'
+            : T.printerBelumSambungPair);
         return;
       }
-      await Printer.cetakResit(
+
+      final bytes = await Printer.binaResit(
         namaKedai: widget.namaKedai,
         barisAlamat: widget.barisAlamat,
         noResit: widget.noResit,
         masa: widget.masa,
         items: widget.items,
+        saizKertas: (tp['saiz_kertas'] as int?) ?? 58,
+        barisKaki: (tp['kaki_resit'] as String?) ?? 'Terima kasih',
       );
+      await Printer.hantar(bytes, jenis: jenis, ip: ip, port: port);
       if (widget.jualanId != null) {
         await Db.tandakanDicetak(widget.jualanId!);
       }
