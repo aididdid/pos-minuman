@@ -80,7 +80,7 @@ class PrinterWifi {
       await soket.flush();
     } finally {
       try {
-        await soket?.destroy();
+        soket?.destroy();
       } catch (_) {}
     }
   }
