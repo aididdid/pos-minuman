@@ -7,11 +7,10 @@
 ## Apa ini
 
 Aplikasi POS untuk kedai minuman kecil (medan selera).
-Dibina untuk kawan Aidid. **Pelanggan pertama, RM200.**
+Projek klien pertama — berjalan di kedai sebenar.
 
 ```
-Repositori :  github.com/aididdid/pos-minuman   (private)
-Kod VPS    :  /home/ubuntu/pos-minuman
+Repositori :  github.com/aididdid/pos-minuman
 Peranti    :  tablet Android + printer resit Bluetooth
 ```
 
@@ -116,23 +115,8 @@ Status Bluetooth perlu disahkan pada peranti sebenar:
 
 ## Pelan masa depan (belum dibina)
 
-```
-VERSI SEKARANG  —  basic, offline, satu peranti (percuma)
-
-VERSI PLAY STORE:
-  ·  Percuma  — sama seperti sekarang
-  ·  Premium  — sync + log masuk Google + fungsi tambahan
-  ·  Custom   — borang permintaan fungsi
-
-Nota: kalau premium dalam app yang SAMA, perlu In-App Purchase
-      Google Play (komisen 15-30%). Kalau app berasingan,
-      tiada komisen tetapi dua app untuk dijaga.
-```
-
-```
-Cadangan: buktikan versi asas di kedai sebenar dahulu.
-Jangan bina sync sebelum ada pelanggan kedua yang memerlukannya.
-```
+Prinsip: buktikan versi asas di kedai sebenar dahulu.
+Sync hanya dibina bila ada keperluan sebenar — bukan diandaikan.
 
 ---
 
@@ -165,18 +149,3 @@ Yang paling penting:
 ```
 
 ---
-
-## Harga
-
-```
-Pelanggan pertama :  RM200 (app pertama, belum di Play Store)
-```
-
-```
-Cadangan untuk pelanggan seterusnya:
-  Pemasangan + latihan        RM1,500 - 2,500
-  Sokongan bulanan            RM100 - 150/bulan
-
-Nota: RM200 pertama itu bayaran untuk BUKTI, bukan untuk kod.
-Dengan tangkapan skrin + testimoni, kedai kedua boleh RM500-800.
-```
