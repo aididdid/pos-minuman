@@ -39,7 +39,7 @@ jobs:
       # "deleted Android v1 embedding".
       # --------------------------------------------------------
       - name: Jana rangka Android
-        run: flutter create --platforms=android --org com.digitalkini --project-name pos_minuman .
+        run: flutter create --platforms=android --org com.eaisy --project-name pos_minuman .
 
       - name: Guna manifest Bluetooth
         run: |

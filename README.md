@@ -2,7 +2,7 @@
 
 A point-of-sale app for a small Malaysian drinks stall (*medan selera*). One Android tablet, one Bluetooth receipt printer, no internet connection required.
 
-Built as a paid client project — the first real deployment, running in an actual stall.
+Built as a paid client project for a drinks stall. Features are complete; hardware testing on the stall's own tablet and printer is the remaining step.
 
 ---
 
@@ -87,7 +87,7 @@ Tested with 58 mm Bluetooth thermal printers (Rongta RP58B, Xprinter XP-58IIH). 
 
 ## Status
 
-Running in production at one stall. Features listed above are complete; the roadmap lives in `STATUS-PROJEK.md`.
+All features listed above are implemented and the app builds. Bluetooth receipt printing has **not yet been verified on the stall's physical tablet and printer** — that is the next step, and paper-width/margin adjustments are expected on first run. Details in `STATUS-PROJEK.md`.
 
 ---
 
